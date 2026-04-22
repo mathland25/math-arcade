@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Math Arcade · 정수 사칙연산 챌린지</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Bungee&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #0a0a1a;
+    font-family: 'Gowun Dodum', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #f0f0f5;
+    min-height: 100vh;
+  }
+
+  .mg-app {
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 77, 148, 0.15), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 90% 100%, rgba(74, 222, 128, 0.12), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 10% 100%, rgba(93, 127, 255, 0.12), transparent 70%),
+      #0a0a1a;
+    padding: 20px 16px 60px;
+    overflow-x: hidden;
+    position: relative;
+  }
+  .mg-app::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .mg-container { max-width: 720px; margin: 0 auto; position: relative; z-index: 1; }
+
+  .mg-display { font-family: 'Jua', sans-serif; letter-spacing: 0.5px; }
+  .mg-mono { font-family: 'JetBrains Mono', monospace; }
+  .mg-arcade { font-family: 'Bungee', sans-serif; letter-spacing: 1px; }
+
+  .mg-card {
+    background: rgba(22, 22, 40, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 24px;
+    padding: 28px 24px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .mg-btn {
+    font-family: 'Jua', sans-serif;
+    font-size: 18px;
+    padding: 16px 24px;
+    border-radius: 16px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    color: #0a0a1a;
+    font-weight: normal;
+  }
+  .mg-btn:hover { transform: translateY(-2px); }
+  .mg-btn:active { transform: translateY(0); }
+  .mg-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .mg-btn-ghost {
+    background: transparent;
+    color: #a0a0c0;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .mg-btn-ghost:hover { background: rgba(255,255,255,0.05); color: #fff; }
+
+  .mg-input {
+    width: 100%;
+    background: rgba(0,0,0,0.3);
+    border: 2px solid rgba(255,222,89,0.3);
+    border-radius: 12px;
+    padding: 14px 18px;
+    color: #fff;
+    font-size: 18px;
+    outline: none;
+    font-family: 'Jua', sans-serif;
+  }
+  .mg-input:focus { border-color: #ffde59; }
+
+  .mg-tab {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    color: #a0a0c0;
+    font-family: 'Jua', sans-serif;
+    font-size: 15px;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .mg-tab.active { color: #ffde59; border-bottom-color: #ffde59; }
+
+  @keyframes mg-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+  @keyframes mg-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  @keyframes mg-bounceIn { 0% { transform: scale(0.9); opacity: 0; } 60% { transform: scale(1.03); } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes mg-glow {
+    0%, 100% { box-shadow: 0 0 20px rgba(255, 222, 89, 0.3); }
+    50% { box-shadow: 0 0 30px rgba(255, 222, 89, 0.6); }
+  }
+  @keyframes mg-slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes mg-spin { to { transform: rotate(360deg); } }
+
+  .mg-bounce-in { animation: mg-bounceIn 0.4s ease-out; }
+  .mg-slide-up { animation: mg-slideUp 0.5s ease-out both; }
+  .mg-spinner {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.1); border-top-color: #ffde59;
+    animation: mg-spin 0.8s linear infinite;
+    margin: 0 auto;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+
+// ═══════════════════════════════════════════════════════════
+//  SUPABASE 설정  ⚠️ 여기를 본인 프로젝트 값으로 교체!
+// ═══════════════════════════════════════════════════════════
+
+const SUPABASE_URL = 'https://ajfojqnrelxhawtfiqnb.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqZm9qcW5yZWx4aGF3dGZpcW5iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY3ODA2NTYsImV4cCI6MjA5MjM1NjY1Nn0.B5l73eHwKXqPvqW6IMtWChpWbNfKIGEiUm6qOFtAiW8';
+
+// Supabase 클라이언트 초기화 (설정이 안 되어 있어도 앱은 로드되도록 안전하게)
+let sb = null;
+let sbInitError = null;
+const isConfigured =
+  SUPABASE_URL && !SUPABASE_URL.includes('YOUR_SUPABASE_URL') &&
+  SUPABASE_KEY && !SUPABASE_KEY.includes('YOUR_SUPABASE_ANON_KEY');
+
+if (isConfigured) {
+  try {
+    if (!window.supabase || !window.supabase.createClient) {
+      sbInitError = 'Supabase SDK를 불러오지 못했어요. 인터넷 연결을 확인하거나 새로고침 해주세요.';
+    } else {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+  } catch (e) {
+    console.error('Supabase init error:', e);
+    sbInitError = 'Supabase 초기화 실패: ' + e.message;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  GAME CONFIG
+// ═══════════════════════════════════════════════════════════
+
+const DIFFICULTIES = {
+  easy: {
+    key: 'easy', name: '초급', subtitle: 'EASY',
+    description: '덧셈·뺄셈 / −10 ~ 10',
+    time: 20, baseDiff: 1000,
+    operations: ['+', '-'], range: 10,
+    accent: '#4ade80', accentSoft: 'rgba(74, 222, 128, 0.15)',
+  },
+  normal: {
+    key: 'normal', name: '중급', subtitle: 'NORMAL',
+    description: '사칙연산 / −20 ~ 20',
+    time: 15, baseDiff: 1300,
+    operations: ['+', '-', '×', '÷'], range: 20,
+    accent: '#ffde59', accentSoft: 'rgba(255, 222, 89, 0.15)',
+  },
+  hard: {
+    key: 'hard', name: '고급', subtitle: 'HARD',
+    description: '사칙연산 / −50 ~ 50',
+    time: 10, baseDiff: 1600,
+    operations: ['+', '-', '×', '÷'], range: 50,
+    accent: '#ff4d94', accentSoft: 'rgba(255, 77, 148, 0.15)',
+  },
+};
+
+// 8가지 유형 라벨
+const TYPE_LABELS = {
+  plus_pos:  '덧셈 (양수만)',
+  plus_neg:  '덧셈 (음수 포함)',
+  minus_pos: '뺄셈 (양수만)',
+  minus_neg: '뺄셈 (음수 포함)',
+  mult_pos:  '곱셈 (양수만)',
+  mult_neg:  '곱셈 (음수 포함)',
+  div_pos:   '나눗셈 (양수만)',
+  div_neg:   '나눗셈 (음수 포함)',
+};
+
+const OP_LABELS = { '+': '덧셈', '-': '뺄셈', '×': '곱셈', '÷': '나눗셈' };
+
+// ═══════════════════════════════════════════════════════════
+//  ELO 시스템
+// ═══════════════════════════════════════════════════════════
+
+const INITIAL_RATING = 1200;
+const RATING_FLOOR = 800;
+
+const TIERS = [
+  { min: 0,    name: '새싹',   emoji: '🌱', color: '#a0a0c0' },
+  { min: 1000, name: '학도',   emoji: '📚', color: '#4ade80' },
+  { min: 1200, name: '숙련',   emoji: '🎯', color: '#5d7fff' },
+  { min: 1400, name: '실력자', emoji: '⭐', color: '#ffde59' },
+  { min: 1600, name: '고수',   emoji: '🔥', color: '#ff9500' },
+  { min: 1800, name: '달인',   emoji: '👑', color: '#ff4d94' },
+];
+
+function getTier(rating) {
+  for (let i = TIERS.length - 1; i >= 0; i--) {
+    if (rating >= TIERS[i].min) return TIERS[i];
+  }
+  return TIERS[0];
+}
+
+// K-factor: 새 플레이어일수록 변동폭 큼
+function getK(gamesPlayed) {
+  if (gamesPlayed < 10) return 12;
+  if (gamesPlayed < 30) return 8;
+  return 5;
+}
+
+// 문제 난이도 점수 계산
+function getProblemDifficulty(problem, gameDifficulty) {
+  const base = DIFFICULTIES[gameDifficulty].baseDiff;
+  let mod = 0;
+  if (problem.op === '×') mod += 80;
+  if (problem.op === '÷') mod += 120;
+  if (problem.a < 0 || problem.b < 0) mod += 60;
+  const mag = Math.max(Math.abs(problem.a), Math.abs(problem.b));
+  if (mag > 30) mod += 40;
+  return base + mod;
+}
+
+// ELO 기대 점수
+function expectedScore(myRating, problemDiff) {
+  return 1 / (1 + Math.pow(10, (problemDiff - myRating) / 400));
+}
+
+// 문제 1개당 레이팅 변화량 계산
+function computeRatingChange(rating, problem, gameDifficulty, isCorrect, timeUsed, timeLimit, gamesPlayed) {
+  const K = getK(gamesPlayed);
+  const D = getProblemDifficulty(problem, gameDifficulty);
+  const E = expectedScore(rating, D);
+  let S;
+  if (isCorrect) {
+    const timeBonus = Math.max(0, (timeLimit - timeUsed) / timeLimit) * 0.3;
+    S = 1 + timeBonus;
+  } else {
+    S = 0;
+  }
+  return { change: K * (S - E), D, E };
+}
+
+// ═══════════════════════════════════════════════════════════
+//  문제 생성
+// ═══════════════════════════════════════════════════════════
+
+const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+// 문제 유형 코드 (8종)
+function getProblemTypeCode(problem) {
+  const opMap = { '+': 'plus', '-': 'minus', '×': 'mult', '÷': 'div' };
+  const sign = (problem.a < 0 || problem.b < 0) ? 'neg' : 'pos';
+  return `${opMap[problem.op]}_${sign}`;
+}
+
+function generateProblem(difficulty, preferType = null, forceSign = null) {
+  const cfg = DIFFICULTIES[difficulty];
+  const op = preferType && cfg.operations.includes(preferType) ? preferType : pick(cfg.operations);
+  let a, b, answer;
+  const R = cfg.range;
+
+  const useNeg = forceSign === 'neg' ? true : forceSign === 'pos' ? false : null;
+
+  switch (op) {
+    case '+': {
+      if (useNeg === false) { a = randInt(0, R); b = randInt(0, R); }
+      else if (useNeg === true) {
+        a = randInt(-R, R); b = randInt(-R, R);
+        if (a >= 0 && b >= 0) a = -a;
+      } else { a = randInt(-R, R); b = randInt(-R, R); }
+      answer = a + b; break;
+    }
+    case '-': {
+      if (useNeg === false) { a = randInt(0, R); b = randInt(0, R); }
+      else if (useNeg === true) {
+        a = randInt(-R, R); b = randInt(-R, R);
+        if (a >= 0 && b >= 0) b = -b;
+      } else { a = randInt(-R, R); b = randInt(-R, R); }
+      answer = a - b; break;
+    }
+    case '×': {
+      const M = difficulty === 'normal' ? 12 : 15;
+      if (useNeg === false) { a = randInt(1, M); b = randInt(1, M); }
+      else if (useNeg === true) {
+        a = randInt(-M, M); b = randInt(-M, M);
+        if (a > 0 && b > 0) a = -a;
+        if (a === 0) a = -1;
+        if (b === 0) b = -1;
+      } else {
+        a = randInt(-M, M); b = randInt(-M, M);
+      }
+      answer = a * b; break;
+    }
+    case '÷': {
+      const M = difficulty === 'normal' ? 12 : 15;
+      let divisor, quotient;
+      if (useNeg === false) {
+        divisor = randInt(1, M);
+        quotient = randInt(1, M);
+      } else if (useNeg === true) {
+        divisor = randInt(-M, M);
+        while (divisor === 0) divisor = randInt(-M, M);
+        quotient = randInt(-M, M);
+        if (divisor > 0 && quotient > 0) quotient = -quotient;
+        if (quotient === 0) quotient = -1;
+      } else {
+        divisor = randInt(-M, M);
+        while (divisor === 0) divisor = randInt(-M, M);
+        quotient = randInt(-M, M);
+      }
+      a = divisor * quotient; b = divisor; answer = quotient; break;
+    }
+    default:
+      a = 0; b = 0; answer = 0;
+  }
+  return { a, b, op, answer };
+}
+
+function generateChoices(correct) {
+  const set = new Set([correct]);
+  const candidates = [correct + 1, correct - 1, correct + 2, correct - 2, -correct, correct + 10, correct - 10];
+  for (const c of candidates) { if (set.size >= 4) break; if (!set.has(c)) set.add(c); }
+  while (set.size < 4) {
+    const v = correct + randInt(-8, 8);
+    if (!set.has(v)) set.add(v);
+  }
+  return Array.from(set).sort(() => Math.random() - 0.5);
+}
+
+// 취약 유형 계산 (정답률 70% 미만, 최소 5회 시도)
+function getWeakTypes(typeStats) {
+  const weak = [];
+  for (const [code, s] of Object.entries(typeStats || {})) {
+    if (s.attempts >= 5) {
+      const acc = s.correct / s.attempts;
+      if (acc < 0.7) weak.push({ code, acc });
+    }
+  }
+  weak.sort((x, y) => x.acc - y.acc);
+  return weak;
+}
+
+// 문제 세트 생성: 취약 유형 60% 비중
+function buildProblemSet(difficulty, typeStats) {
+  const cfg = DIFFICULTIES[difficulty];
+  const weak = getWeakTypes(typeStats);
+  const problems = [];
+  const weakCount = weak.length ? 6 : 0;
+
+  for (let i = 0; i < weakCount; i++) {
+    const w = weak[i % weak.length];
+    // code 예: plus_neg → op: +, sign: neg
+    const [opKey, sign] = w.code.split('_');
+    const opMap = { plus: '+', minus: '-', mult: '×', div: '÷' };
+    const op = opMap[opKey];
+    if (cfg.operations.includes(op)) {
+      problems.push(generateProblem(difficulty, op, sign));
+    } else {
+      problems.push(generateProblem(difficulty));
+    }
+  }
+  for (let i = weakCount; i < 10; i++) problems.push(generateProblem(difficulty));
+  return problems.sort(() => Math.random() - 0.5);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SUPABASE API
+// ═══════════════════════════════════════════════════════════
+
+const SESSION_KEY = 'mathgame:logged_in_id';
+
+// 공통 에러 핸들러
+function handleApiError(e, context) {
+  console.error(`API error [${context}]:`, e);
+  const msg = e?.message || '알 수 없는 오류';
+  if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+    return '인터넷 연결을 확인해주세요.';
+  }
+  return `${context} 중 오류: ${msg}`;
+}
+
+// 회원가입
+async function apiSignUp(studentNumber, name, password) {
+  try {
+    const id = `${studentNumber}${name}`;
+    const { data: existing, error: e1 } = await sb.from('students').select('id').eq('id', id).maybeSingle();
+    if (e1) throw e1;
+    if (existing) return { error: '이미 가입된 학생이에요. 로그인해주세요.' };
+
+    const { data, error } = await sb.from('students').insert({
+      id, student_number: studentNumber, name, password,
+      rating: INITIAL_RATING, total_games: 0,
+    }).select().single();
+    if (error) throw error;
+    return { data };
+  } catch (e) {
+    return { error: handleApiError(e, '가입') };
+  }
+}
+
+// 로그인
+async function apiSignIn(studentNumber, name, password) {
+  try {
+    const id = `${studentNumber}${name}`;
+    const { data, error } = await sb.from('students').select('*').eq('id', id).maybeSingle();
+    if (error) throw error;
+    if (!data) return { error: '가입된 학생이 아니에요. 먼저 회원가입 해주세요.' };
+    if (data.password !== password) return { error: '비밀번호가 틀려요.' };
+    return { data };
+  } catch (e) {
+    return { error: handleApiError(e, '로그인') };
+  }
+}
+
+// 학생 정보 재조회
+async function apiGetStudent(id) {
+  try {
+    const { data, error } = await sb.from('students').select('*').eq('id', id).maybeSingle();
+    if (error || !data) return null;
+    return data;
+  } catch (e) {
+    console.error('apiGetStudent error:', e);
+    return null;
+  }
+}
+
+// 게임 결과 저장 & 레이팅 업데이트
+async function apiSaveGame(student, gameMeta, answers) {
+  try {
+    // 1) games 테이블에 삽입
+    const { data: game, error: ge } = await sb.from('games').insert({
+      student_id: student.id,
+      difficulty: gameMeta.difficulty,
+      rating_before: gameMeta.ratingBefore,
+      rating_after: gameMeta.ratingAfter,
+      correct_count: gameMeta.correctCount,
+      avg_time: gameMeta.avgTime,
+    }).select().single();
+    if (ge) throw ge;
+
+    // 2) answers 10개 삽입
+    const answerRows = answers.map((a) => ({
+      game_id: game.id,
+      student_id: student.id,
+      problem_type: getProblemTypeCode(a.problem),
+      is_correct: a.correct,
+      time_used: a.timeUsed,
+      difficulty: gameMeta.difficulty,
+      rating_change: a.ratingChange,
+    }));
+    const { error: ae } = await sb.from('answers').insert(answerRows);
+    if (ae) throw ae;
+
+    // 3) students 테이블 업데이트
+    const { error: ue } = await sb.from('students').update({
+      rating: gameMeta.ratingAfter,
+      total_games: student.total_games + 1,
+    }).eq('id', student.id);
+    if (ue) throw ue;
+
+    return { gameId: game.id };
+  } catch (e) {
+    return { error: handleApiError(e, '저장') };
+  }
+}
+
+// 전체 학생 레이팅 불러오기 (랭킹용)
+async function apiFetchLeaderboard() {
+  try {
+    const { data, error } = await sb.from('students')
+      .select('id, student_number, name, rating, total_games')
+      .order('rating', { ascending: false });
+    if (error) throw error;
+    return { data: data || [] };
+  } catch (e) {
+    return { error: handleApiError(e, '랭킹 조회'), data: [] };
+  }
+}
+
+// 내 유형별 통계 (누적)
+async function apiFetchMyTypeStats(studentId) {
+  try {
+    const { data, error } = await sb.from('answers')
+      .select('problem_type, is_correct')
+      .eq('student_id', studentId);
+    if (error) throw error;
+    const stats = {};
+    for (const row of data || []) {
+      const t = row.problem_type;
+      if (!stats[t]) stats[t] = { attempts: 0, correct: 0 };
+      stats[t].attempts += 1;
+      if (row.is_correct) stats[t].correct += 1;
+    }
+    return stats;
+  } catch (e) {
+    console.error('apiFetchMyTypeStats error:', e);
+    return {};
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  랭킹/등급 계산
+// ═══════════════════════════════════════════════════════════
+
+function computeRankAndGrade(myId, leaderboard) {
+  if (!leaderboard || leaderboard.length === 0) {
+    return { rank: 1, grade: 'A', total: 1, percentile: 0 };
+  }
+  const idx = leaderboard.findIndex((s) => s.id === myId);
+  const rank = idx >= 0 ? idx + 1 : leaderboard.length;
+  const total = leaderboard.length;
+  const percentile = rank / total;
+  let grade;
+  if (percentile <= 0.30) grade = 'A';
+  else if (percentile <= 0.70) grade = 'B';
+  else grade = 'C';
+  return { rank, grade, total, percentile };
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MAIN COMPONENT
+// ═══════════════════════════════════════════════════════════
+
+function MathGame() {
+  const [screen, setScreen] = useState('loading');
+  const [student, setStudent] = useState(null);
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [myTypeStats, setMyTypeStats] = useState({});
+  const [errorMsg, setErrorMsg] = useState('');
+  const [loadingMsg, setLoadingMsg] = useState('');
+
+  const [difficulty, setDifficulty] = useState(null);
+  const [problems, setProblems] = useState([]);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [liveRating, setLiveRating] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(0);
+  const [selectedIdx, setSelectedIdx] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+  const [showingFeedback, setShowingFeedback] = useState(false);
+  const [lastRatingChange, setLastRatingChange] = useState(null);
+
+  const questionStartRef = useRef(0);
+  const timerRef = useRef(null);
+
+  // 최초 로드: Supabase 설정 확인 + 세션 복구
+  useEffect(() => {
+    if (!isConfigured) {
+      setErrorMsg('setup');
+      setScreen('error');
+      return;
+    }
+    if (sbInitError) {
+      setErrorMsg(sbInitError);
+      setScreen('error');
+      return;
+    }
+    if (!sb) {
+      setErrorMsg('Supabase 클라이언트가 준비되지 않았어요. 새로고침 해주세요.');
+      setScreen('error');
+      return;
+    }
+    (async () => {
+      try {
+        const savedId = localStorage.getItem(SESSION_KEY);
+        if (savedId) {
+          const s = await apiGetStudent(savedId);
+          if (s) {
+            setStudent(s);
+            await refreshCommon(s);
+            setScreen('menu');
+            return;
+          } else {
+            localStorage.removeItem(SESSION_KEY);
+          }
+        }
+        setScreen('auth');
+      } catch (e) {
+        console.error('Initial load error:', e);
+        setErrorMsg('서버 연결 실패: ' + (e.message || '알 수 없는 오류') +
+          '\n\nSupabase URL/KEY가 정확한지, 테이블이 생성되어 있는지 확인해주세요.');
+        setScreen('error');
+      }
+    })();
+  }, []);
+
+  useEffect(() => () => clearInterval(timerRef.current), []);
+
+  const refreshCommon = async (s) => {
+    const [lb, ts] = await Promise.all([apiFetchLeaderboard(), apiFetchMyTypeStats(s.id)]);
+    setLeaderboard(lb.data || []);
+    setMyTypeStats(ts || {});
+  };
+
+  const handleSignUp = async (studentNumber, name, password) => {
+    setLoadingMsg('가입 중...');
+    const { data, error } = await apiSignUp(studentNumber, name, password);
+    setLoadingMsg('');
+    if (error) return { error };
+    setStudent(data);
+    localStorage.setItem(SESSION_KEY, data.id);
+    await refreshCommon(data);
+    setScreen('menu');
+    return {};
+  };
+
+  const handleSignIn = async (studentNumber, name, password) => {
+    setLoadingMsg('로그인 중...');
+    const { data, error } = await apiSignIn(studentNumber, name, password);
+    setLoadingMsg('');
+    if (error) return { error };
+    setStudent(data);
+    localStorage.setItem(SESSION_KEY, data.id);
+    await refreshCommon(data);
+    setScreen('menu');
+    return {};
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem(SESSION_KEY);
+    setStudent(null);
+    setLeaderboard([]);
+    setMyTypeStats({});
+    setScreen('auth');
+  };
+
+  const startGame = (diffKey) => {
+    const diff = DIFFICULTIES[diffKey];
+    const set = buildProblemSet(diffKey, myTypeStats);
+    setDifficulty(diffKey);
+    setProblems(set);
+    setCurrentIdx(0);
+    setAnswers([]);
+    setLiveRating(student.rating);
+    setSelectedIdx(null);
+    setFeedback(null);
+    setShowingFeedback(false);
+    setLastRatingChange(null);
+    setTimeLeft(diff.time);
+    questionStartRef.current = Date.now();
+    setScreen('game');
+  };
+
+  useEffect(() => {
+    if (screen !== 'game' || showingFeedback) return;
+    clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => {
+      setTimeLeft((t) => {
+        if (t <= 0.1) { clearInterval(timerRef.current); submitAnswer(null); return 0; }
+        return t - 0.1;
+      });
+    }, 100);
+    return () => clearInterval(timerRef.current);
+  }, [screen, currentIdx, showingFeedback]);
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (screen !== 'game' || showingFeedback) return;
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= 4) {
+        const p = problems[currentIdx];
+        if (!p || !p._choices) return;
+        submitAnswer(p._choices[n - 1], n - 1);
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [screen, showingFeedback, currentIdx, problems]);
+
+  useEffect(() => {
+    if (screen !== 'game' || !problems[currentIdx]) return;
+    const p = problems[currentIdx];
+    if (!p._choices) {
+      p._choices = generateChoices(p.answer);
+      setProblems([...problems]);
+    }
+  }, [screen, currentIdx, problems]);
+
+  const submitAnswer = (chosen, idxChosen = null) => {
+    if (showingFeedback) return;
+    clearInterval(timerRef.current);
+    const timeUsed = (Date.now() - questionStartRef.current) / 1000;
+    const p = problems[currentIdx];
+    const isCorrect = chosen !== null && chosen === p.answer;
+
+    const { change } = computeRatingChange(
+      liveRating, p, difficulty, isCorrect, timeUsed,
+      DIFFICULTIES[difficulty].time, student.total_games
+    );
+    const newRating = Math.max(RATING_FLOOR, liveRating + change);
+    const actualChange = newRating - liveRating;
+
+    const record = {
+      problem: p, chosen, correct: isCorrect, timeUsed,
+      ratingBefore: liveRating, ratingAfter: newRating, ratingChange: actualChange,
+    };
+    setAnswers((prev) => [...prev, record]);
+    setLiveRating(newRating);
+    setLastRatingChange(actualChange);
+    setSelectedIdx(idxChosen);
+    setFeedback(isCorrect ? 'correct' : 'wrong');
+    setShowingFeedback(true);
+
+    setTimeout(() => {
+      setShowingFeedback(false);
+      setFeedback(null);
+      setSelectedIdx(null);
+      setLastRatingChange(null);
+      if (currentIdx < problems.length - 1) {
+        setCurrentIdx(currentIdx + 1);
+        setTimeLeft(DIFFICULTIES[difficulty].time);
+        questionStartRef.current = Date.now();
+      } else {
+        finishGame([...answers, record]);
+      }
+    }, 1100);
+  };
+
+  const finishGame = async (finalAnswers) => {
+    const correctCount = finalAnswers.filter((a) => a.correct).length;
+    const avgTime = finalAnswers.reduce((s, a) => s + a.timeUsed, 0) / finalAnswers.length;
+    const ratingBefore = student.rating;
+    const ratingAfter = finalAnswers[finalAnswers.length - 1].ratingAfter;
+    const gameMeta = {
+      difficulty, ratingBefore, ratingAfter,
+      correctCount, avgTime: +avgTime.toFixed(2),
+    };
+
+    setAnswers(finalAnswers);
+    setLoadingMsg('결과 저장 중...');
+
+    let saved = false;
+    let lastError = null;
+    // 최대 3회 재시도
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { error } = await apiSaveGame(student, gameMeta, finalAnswers);
+      if (!error) { saved = true; break; }
+      lastError = error;
+      if (attempt < 2) await new Promise(r => setTimeout(r, 1000));
+    }
+    setLoadingMsg('');
+
+    if (saved) {
+      const updated = { ...student, rating: ratingAfter, total_games: student.total_games + 1 };
+      setStudent(updated);
+      await refreshCommon(updated);
+    } else {
+      // 저장 실패: 사용자에게 알리되 결과는 보여줌 (로컬 상태는 업데이트)
+      const updated = { ...student, rating: ratingAfter, total_games: student.total_games + 1 };
+      setStudent(updated);
+      alert(`⚠️ 서버 저장에 실패했어요: ${lastError}\n\n이번 게임 기록이 저장되지 않았을 수 있어요. 인터넷 연결을 확인하고 다시 플레이 해주세요.`);
+    }
+    setScreen('results');
+  };
+
+  // ══════════ RENDER ══════════
+
+  if (screen === 'loading') {
+    return (
+      <div className="mg-app">
+        <div className="mg-container" style={{ textAlign: 'center', paddingTop: 200 }}>
+          <div className="mg-spinner" />
+          <div className="mg-arcade" style={{ color: '#ffde59', fontSize: 14, marginTop: 20, animation: 'mg-pulse 1.5s infinite' }}>
+            LOADING...
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (screen === 'error') {
+    const isSetupError = errorMsg === 'setup';
+    return (
+      <div className="mg-app">
+        <div className="mg-container" style={{ paddingTop: 40 }}>
+          <div className="mg-card" style={{ border: '2px solid #ef4444', marginBottom: 16 }}>
+            <div style={{ fontSize: 40, textAlign: 'center', marginBottom: 12 }}>⚠️</div>
+            <div className="mg-display" style={{ fontSize: 22, color: '#ef4444', marginBottom: 16, textAlign: 'center' }}>
+              {isSetupError ? 'Supabase 설정이 필요해요' : '연결 오류'}
+            </div>
+            {isSetupError ? (
+              <div style={{ color: '#c0c0d0', fontSize: 14, lineHeight: 1.8 }}>
+                <p style={{ marginTop: 0 }}>이 앱을 사용하려면 먼저 Supabase를 설정해야 해요.</p>
+                <div style={{ background: 'rgba(0,0,0,0.3)', padding: 16, borderRadius: 12, marginTop: 14 }}>
+                  <div style={{ color: '#ffde59', marginBottom: 8, fontWeight: 'bold' }}>해결 방법:</div>
+                  <ol style={{ paddingLeft: 20, margin: 0, lineHeight: 1.9 }}>
+                    <li>supabase.com에서 프로젝트 생성</li>
+                    <li>setup.sql 파일 내용을 SQL Editor에서 실행</li>
+                    <li>Settings → API에서 URL과 anon key 복사</li>
+                    <li>이 HTML 파일을 메모장으로 열어서 상단의:
+                      <div style={{ background: 'rgba(0,0,0,0.4)', padding: 8, borderRadius: 6, marginTop: 4, fontSize: 12, fontFamily: 'monospace', color: '#ff4d94' }}>
+                        const SUPABASE_URL = 'YOUR_SUPABASE_URL_HERE';<br />
+                        const SUPABASE_KEY = 'YOUR_SUPABASE_ANON_KEY_HERE';
+                      </div>
+                      이 두 줄을 본인 값으로 교체 후 저장
+                    </li>
+                    <li>브라우저 새로고침</li>
+                  </ol>
+                </div>
+              </div>
+            ) : (
+              <div style={{ color: '#c0c0d0', fontSize: 14, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
+                {errorMsg}
+              </div>
+            )}
+          </div>
+          <button className="mg-btn mg-btn-ghost" onClick={() => window.location.reload()}
+            style={{ width: '100%' }}>
+            🔄 새로고침
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mg-app">
+      <div className="mg-container">
+        {loadingMsg && (
+          <div style={{
+            position: 'fixed', top: 20, left: '50%', transform: 'translateX(-50%)',
+            background: 'rgba(0,0,0,0.85)', padding: '10px 20px', borderRadius: 20,
+            color: '#ffde59', fontSize: 13, zIndex: 100, border: '1px solid #ffde59',
+          }}>
+            {loadingMsg}
+          </div>
+        )}
+
+        {screen === 'auth' && <AuthScreen onSignUp={handleSignUp} onSignIn={handleSignIn} />}
+
+        {screen === 'menu' && (
+          <MainMenu
+            student={student}
+            leaderboard={leaderboard}
+            onPlay={() => setScreen('difficulty')}
+            onRanking={() => setScreen('ranking')}
+            onWeakness={() => setScreen('weakness')}
+            onLogout={handleLogout}
+          />
+        )}
+
+        {screen === 'difficulty' && (
+          <DifficultySelect
+            typeStats={myTypeStats}
+            onSelect={startGame}
+            onBack={() => setScreen('menu')}
+          />
+        )}
+
+        {screen === 'game' && problems[currentIdx] && (
+          <GameScreen
+            problem={problems[currentIdx]}
+            index={currentIdx}
+            total={problems.length}
+            timeLeft={timeLeft}
+            timeLimit={DIFFICULTIES[difficulty].time}
+            difficulty={difficulty}
+            feedback={feedback}
+            selectedIdx={selectedIdx}
+            onAnswer={submitAnswer}
+            showingFeedback={showingFeedback}
+            liveRating={liveRating}
+            ratingChange={lastRatingChange}
+          />
+        )}
+
+        {screen === 'results' && (
+          <ResultsScreen
+            answers={answers}
+            difficulty={difficulty}
+            student={student}
+            leaderboard={leaderboard}
+            onPlayAgain={() => setScreen('difficulty')}
+            onMenu={() => setScreen('menu')}
+            onWeakness={() => setScreen('weakness')}
+          />
+        )}
+
+        {screen === 'ranking' && (
+          <RankingScreen
+            student={student}
+            leaderboard={leaderboard}
+            onBack={() => setScreen('menu')}
+          />
+        )}
+
+        {screen === 'weakness' && (
+          <WeaknessScreen
+            typeStats={myTypeStats}
+            onBack={() => setScreen('menu')}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AUTH SCREEN (회원가입 / 로그인)
+// ═══════════════════════════════════════════════════════════
+
+function AuthScreen({ onSignUp, onSignIn }) {
+  const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
+  const [studentNumber, setStudentNumber] = useState('');
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    if (!studentNumber.trim() || !name.trim() || !password.trim()) {
+      setErr('학번, 이름, 비밀번호를 모두 입력해주세요.');
+      return;
+    }
+    setBusy(true);
+    setErr('');
+    const fn = mode === 'signup' ? onSignUp : onSignIn;
+    const { error } = await fn(studentNumber.trim(), name.trim(), password.trim());
+    setBusy(false);
+    if (error) setErr(error);
+  };
+
+  return (
+    <div style={{ paddingTop: 40 }}>
+      <div className="mg-slide-up" style={{ textAlign: 'center', marginBottom: 30 }}>
+        <div className="mg-arcade" style={{ color: '#ffde59', fontSize: 14, marginBottom: 12 }}>MATH ARCADE</div>
+        <h1 className="mg-display" style={{ fontSize: 40, margin: 0, lineHeight: 1.1 }}>
+          정수의 <span style={{ color: '#ff4d94' }}>사칙연산</span><br />
+          암산 챌린지
+        </h1>
+      </div>
+
+      <div className="mg-card mg-slide-up" style={{ animationDelay: '0.1s' }}>
+        <div style={{ display: 'flex', marginBottom: 20, borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+          <button className={`mg-tab ${mode === 'signin' ? 'active' : ''}`} onClick={() => { setMode('signin'); setErr(''); }}>
+            로그인
+          </button>
+          <button className={`mg-tab ${mode === 'signup' ? 'active' : ''}`} onClick={() => { setMode('signup'); setErr(''); }}>
+            회원가입
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gap: 12 }}>
+          <div>
+            <label style={{ fontSize: 12, color: '#a0a0c0', marginBottom: 4, display: 'block' }}>학번</label>
+            <input type="text" className="mg-input" placeholder="예) 2301"
+              value={studentNumber} onChange={(e) => setStudentNumber(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && submit()} maxLength={10} />
+          </div>
+          <div>
+            <label style={{ fontSize: 12, color: '#a0a0c0', marginBottom: 4, display: 'block' }}>이름</label>
+            <input type="text" className="mg-input" placeholder="예) 고다빈"
+              value={name} onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && submit()} maxLength={12} />
+          </div>
+          <div>
+            <label style={{ fontSize: 12, color: '#a0a0c0', marginBottom: 4, display: 'block' }}>비밀번호</label>
+            <input type="password" className="mg-input" placeholder="숫자 4자리 이상"
+              value={password} onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && submit()} maxLength={20} />
+          </div>
+
+          {err && (
+            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid #ef4444',
+              padding: '10px 12px', borderRadius: 10, color: '#ef4444', fontSize: 13 }}>
+              {err}
+            </div>
+          )}
+
+          <button className="mg-btn" onClick={submit} disabled={busy}
+            style={{ background: 'linear-gradient(135deg, #ffde59, #ff9500)', fontSize: 17, marginTop: 6,
+              boxShadow: '0 8px 20px rgba(255,222,89,0.25)' }}>
+            {busy ? '처리 중...' : mode === 'signup' ? '가입하기 →' : '로그인 →'}
+          </button>
+        </div>
+
+        <div style={{ fontSize: 11, color: '#707090', marginTop: 16, textAlign: 'center', lineHeight: 1.6 }}>
+          ※ 학번+이름 조합이 같으면 동일 계정으로 처리됩니다.<br />
+          비밀번호는 간단해도 OK, 학교 내부용이에요.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MAIN MENU
+// ═══════════════════════════════════════════════════════════
+
+function MainMenu({ student, leaderboard, onPlay, onRanking, onWeakness, onLogout }) {
+  const { rank, grade, total } = computeRankAndGrade(student.id, leaderboard);
+  const tier = getTier(student.rating);
+
+  return (
+    <div style={{ paddingTop: 24 }}>
+      <div className="mg-slide-up" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <div>
+          <div className="mg-arcade" style={{ color: '#ffde59', fontSize: 11, marginBottom: 4 }}>PLAYER</div>
+          <div className="mg-display" style={{ fontSize: 26 }}>
+            <span style={{ color: '#707090', fontSize: 16, marginRight: 6 }}>{student.student_number}</span>
+            {student.name}
+          </div>
+        </div>
+        <button className="mg-btn mg-btn-ghost" style={{ padding: '8px 14px', fontSize: 13 }} onClick={onLogout}>
+          로그아웃
+        </button>
+      </div>
+
+      {/* Rating card */}
+      <div className="mg-card mg-slide-up" style={{
+        animationDelay: '0.1s', marginBottom: 14,
+        background: `linear-gradient(135deg, ${tier.color}20, rgba(0,0,0,0.3))`,
+        border: `2px solid ${tier.color}60`,
+      }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: 40, marginBottom: 4 }}>{tier.emoji}</div>
+          <div className="mg-display" style={{ fontSize: 16, color: tier.color, marginBottom: 2 }}>{tier.name}</div>
+          <div className="mg-mono" style={{ fontSize: 44, fontWeight: 'bold', color: '#fff', lineHeight: 1 }}>
+            {Math.round(student.rating)}
+          </div>
+          <div style={{ fontSize: 11, color: '#707090', marginTop: 4 }}>실력 레이팅</div>
+        </div>
+      </div>
+
+      {/* Rank/games */}
+      <div className="mg-card mg-slide-up" style={{ animationDelay: '0.15s', marginBottom: 20, padding: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <StatBlock
+            label="전교 위치"
+            value={rank <= 10 ? `${rank}등` : `${grade}등급`}
+            color={rank <= 3 ? '#ff4d94' : rank <= 10 ? '#ffde59' : grade === 'A' ? '#4ade80' : grade === 'B' ? '#ffde59' : '#a0a0c0'}
+          />
+          <StatBlock label="플레이 수" value={student.total_games} color="#5d7fff" mono />
+        </div>
+        <div style={{ fontSize: 11, color: '#707090', marginTop: 12, textAlign: 'center' }}>
+          전교생 {total}명 중
+        </div>
+      </div>
+
+      <div className="mg-slide-up" style={{ display: 'grid', gap: 14, animationDelay: '0.2s' }}>
+        <button className="mg-btn" onClick={onPlay}
+          style={{ background: 'linear-gradient(135deg, #ff4d94, #ff9500)', fontSize: 22,
+            padding: '22px', boxShadow: '0 10px 30px rgba(255,77,148,0.3)', animation: 'mg-glow 2s infinite' }}>
+          ▶  게임 시작
+        </button>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <button className="mg-btn" onClick={onRanking}
+            style={{ background: 'rgba(93, 127, 255, 0.15)', color: '#5d7fff', border: '1px solid rgba(93,127,255,0.3)' }}>
+            🏆 랭킹
+          </button>
+          <button className="mg-btn" onClick={onWeakness}
+            style={{ background: 'rgba(74, 222, 128, 0.15)', color: '#4ade80', border: '1px solid rgba(74,222,128,0.3)' }}>
+            📊 취약 분석
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatBlock({ label, value, color, mono }) {
+  return (
+    <div style={{ background: 'rgba(0,0,0,0.2)', borderRadius: 14, padding: '14px 10px', textAlign: 'center' }}>
+      <div style={{ fontSize: 11, color: '#707090', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 1 }}>{label}</div>
+      <div className={mono ? 'mg-mono' : 'mg-display'} style={{ fontSize: 22, fontWeight: 'bold', color }}>{value}</div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DIFFICULTY SELECT
+// ═══════════════════════════════════════════════════════════
+
+function DifficultySelect({ typeStats, onSelect, onBack }) {
+  const weak = getWeakTypes(typeStats);
+  return (
+    <div style={{ paddingTop: 24 }}>
+      <button className="mg-btn mg-btn-ghost mg-slide-up" onClick={onBack} style={{ padding: '8px 16px', fontSize: 14, marginBottom: 20 }}>
+        ← 뒤로
+      </button>
+      <div className="mg-slide-up" style={{ textAlign: 'center', marginBottom: 32, animationDelay: '0.1s' }}>
+        <h2 className="mg-display" style={{ fontSize: 32, margin: '0 0 8px' }}>난이도를 선택하세요</h2>
+        {weak.length > 0 && (
+          <p style={{ color: '#ffde59', fontSize: 13, lineHeight: 1.5 }}>
+            💡 이번 판은 <b>{weak.slice(0, 2).map((w) => TYPE_LABELS[w.code]).join(', ')}</b><br />
+            문제가 더 많이 나와요
+          </p>
+        )}
+      </div>
+
+      <div style={{ display: 'grid', gap: 14 }}>
+        {['easy', 'normal', 'hard'].map((key, i) => {
+          const d = DIFFICULTIES[key];
+          return (
+            <button key={key} onClick={() => onSelect(key)} className="mg-slide-up"
+              style={{
+                animationDelay: `${0.2 + i * 0.1}s`,
+                background: `linear-gradient(135deg, ${d.accentSoft}, rgba(0,0,0,0.2))`,
+                border: `2px solid ${d.accent}40`, borderRadius: 20, padding: '22px 24px',
+                cursor: 'pointer', textAlign: 'left', transition: 'all 0.2s', color: 'inherit',
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor = d.accent; e.currentTarget.style.transform = 'translateY(-3px)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.borderColor = `${d.accent}40`; e.currentTarget.style.transform = 'translateY(0)'; }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <div>
+                  <div className="mg-arcade" style={{ color: d.accent, fontSize: 11, marginBottom: 4 }}>{d.subtitle}</div>
+                  <div className="mg-display" style={{ fontSize: 26, color: '#fff' }}>{d.name}</div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div className="mg-mono" style={{ fontSize: 16, color: d.accent, fontWeight: 'bold' }}>~{d.baseDiff}</div>
+                  <div style={{ fontSize: 10, color: '#707090' }}>문제 난이도</div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#a0a0c0', fontSize: 13 }}>
+                <span>{d.description}</span>
+                <span>⏱ {d.time}초</span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ fontSize: 11, color: '#707090', textAlign: 'center', marginTop: 16, lineHeight: 1.6 }}>
+        어려운 문제일수록 맞췄을 때 레이팅 상승폭이 큽니다.<br />
+        내 레이팅보다 낮은 문제를 틀리면 크게 하락해요.
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════
+//  GAME SCREEN
+// ═══════════════════════════════════════════════════════════
+
+function GameScreen({ problem, index, total, timeLeft, timeLimit, difficulty, feedback, selectedIdx, onAnswer, showingFeedback, liveRating, ratingChange }) {
+  const diff = DIFFICULTIES[difficulty];
+  const timeRatio = timeLeft / timeLimit;
+  const timerColor = timeRatio > 0.5 ? '#4ade80' : timeRatio > 0.25 ? '#ffde59' : '#ef4444';
+  const choices = problem._choices || [];
+  const formatOp = (op) => op;
+  const formatNum = (n) => n < 0 ? `(${n})` : `${n}`;
+
+  return (
+    <div style={{ paddingTop: 16, animation: feedback === 'wrong' ? 'mg-shake 0.4s' : 'none' }}>
+      {/* Top: difficulty + rating */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <div className="mg-arcade" style={{ color: diff.accent, fontSize: 12 }}>{diff.subtitle}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="mg-mono" style={{ color: '#a0a0c0', fontSize: 13 }}>{index + 1}/{total}</span>
+          <span style={{ color: '#707090', fontSize: 12 }}>·</span>
+          <span className="mg-mono" style={{ color: '#ffde59', fontSize: 14, fontWeight: 'bold' }}>
+            {Math.round(liveRating)}
+            {ratingChange !== null && showingFeedback && (
+              <span style={{ marginLeft: 6, color: ratingChange >= 0 ? '#4ade80' : '#ef4444', fontSize: 13 }}>
+                ({ratingChange >= 0 ? '+' : ''}{ratingChange.toFixed(1)})
+              </span>
+            )}
+          </span>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: 4, marginBottom: 14 }}>
+        {Array.from({ length: total }).map((_, i) => (
+          <div key={i} style={{ flex: 1, height: 4, borderRadius: 2,
+            background: i < index ? diff.accent : i === index ? `${diff.accent}80` : 'rgba(255,255,255,0.1)',
+            transition: 'background 0.3s' }} />
+        ))}
+      </div>
+
+      <div style={{ marginBottom: 22 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+          <span className="mg-arcade" style={{ fontSize: 10, color: '#707090' }}>TIME</span>
+          <span className="mg-mono" style={{ fontSize: 14, color: timerColor, fontWeight: 'bold' }}>{timeLeft.toFixed(1)}s</span>
+        </div>
+        <div style={{ height: 8, background: 'rgba(255,255,255,0.08)', borderRadius: 4, overflow: 'hidden' }}>
+          <div style={{ width: `${timeRatio * 100}%`, height: '100%', background: timerColor,
+            transition: 'width 0.1s linear, background 0.3s', boxShadow: `0 0 10px ${timerColor}` }} />
+        </div>
+      </div>
+
+      <div key={index} className="mg-bounce-in" style={{
+        background: feedback === 'correct' ? 'rgba(74,222,128,0.15)' : feedback === 'wrong' ? 'rgba(239,68,68,0.15)' : 'rgba(22,22,40,0.7)',
+        border: `2px solid ${feedback === 'correct' ? '#4ade80' : feedback === 'wrong' ? '#ef4444' : 'rgba(255,255,255,0.1)'}`,
+        borderRadius: 24, padding: '36px 20px', marginBottom: 20, textAlign: 'center', transition: 'all 0.3s',
+      }}>
+        <div className="mg-mono" style={{ fontSize: 'clamp(40px, 10vw, 56px)', fontWeight: 'bold', color: '#fff', letterSpacing: 2 }}>
+          {formatNum(problem.a)} {formatOp(problem.op)} {formatNum(problem.b)}
+        </div>
+        <div style={{ fontSize: 18, color: '#707090', marginTop: 8 }}>= ?</div>
+        {feedback === 'wrong' && (
+          <div style={{ marginTop: 12, color: '#4ade80', fontSize: 15 }}>
+            정답: <b className="mg-mono">{problem.answer}</b>
+          </div>
+        )}
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        {choices.map((choice, i) => {
+          const isSelected = selectedIdx === i;
+          const isCorrect = choice === problem.answer;
+          let bg = 'rgba(22,22,40,0.7)', borderColor = 'rgba(255,255,255,0.1)', textColor = '#fff';
+          if (showingFeedback) {
+            if (isCorrect) { bg = 'rgba(74,222,128,0.2)'; borderColor = '#4ade80'; textColor = '#4ade80'; }
+            else if (isSelected) { bg = 'rgba(239,68,68,0.2)'; borderColor = '#ef4444'; textColor = '#ef4444'; }
+            else { bg = 'rgba(22,22,40,0.3)'; }
+          }
+          return (
+            <button key={i} onClick={() => !showingFeedback && onAnswer(choice, i)} disabled={showingFeedback}
+              style={{ background: bg, border: `2px solid ${borderColor}`, borderRadius: 16,
+                padding: '22px 12px', cursor: showingFeedback ? 'default' : 'pointer',
+                transition: 'all 0.2s', position: 'relative' }}
+              onMouseEnter={(e) => !showingFeedback && (e.currentTarget.style.borderColor = diff.accent)}
+              onMouseLeave={(e) => !showingFeedback && (e.currentTarget.style.borderColor = borderColor)}>
+              <div style={{ position: 'absolute', top: 8, left: 10, fontSize: 10, color: '#707090', fontFamily: 'JetBrains Mono' }}>
+                {i + 1}
+              </div>
+              <div className="mg-mono" style={{ fontSize: 'clamp(22px, 5vw, 28px)', fontWeight: 'bold', color: textColor }}>
+                {choice}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ textAlign: 'center', marginTop: 14, fontSize: 11, color: '#505070' }}>
+        키보드 1~4 숫자키로도 선택 가능
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RESULTS SCREEN
+// ═══════════════════════════════════════════════════════════
+
+function ResultsScreen({ answers, difficulty, student, leaderboard, onPlayAgain, onMenu, onWeakness }) {
+  const correctCount = answers.filter((a) => a.correct).length;
+  const accuracy = Math.round((correctCount / answers.length) * 100);
+  const avgTime = answers.reduce((s, a) => s + a.timeUsed, 0) / answers.length;
+  const ratingBefore = answers[0].ratingBefore;
+  const ratingAfter = answers[answers.length - 1].ratingAfter;
+  const totalChange = ratingAfter - ratingBefore;
+
+  const { rank, grade } = computeRankAndGrade(student.id, leaderboard);
+  const oldTier = getTier(ratingBefore);
+  const newTier = getTier(ratingAfter);
+  const tierUp = newTier.min > oldTier.min;
+
+  // 이번 게임 유형별
+  const typeStats = {};
+  for (const a of answers) {
+    const t = getProblemTypeCode(a.problem);
+    if (!typeStats[t]) typeStats[t] = { total: 0, correct: 0 };
+    typeStats[t].total += 1;
+    if (a.correct) typeStats[t].correct += 1;
+  }
+
+  return (
+    <div style={{ paddingTop: 20 }}>
+      <div className="mg-slide-up" style={{ textAlign: 'center', marginBottom: 20 }}>
+        <div className="mg-arcade" style={{ color: '#ffde59', fontSize: 12 }}>RESULT</div>
+        {tierUp && (
+          <div style={{ color: '#ff4d94', fontSize: 15, marginTop: 6, fontWeight: 'bold' }}>
+            ✨ TIER UP! {oldTier.emoji} → {newTier.emoji} {newTier.name}
+          </div>
+        )}
+      </div>
+
+      {/* Rating change big display */}
+      <div className="mg-card mg-slide-up" style={{
+        animationDelay: '0.1s', textAlign: 'center',
+        background: `linear-gradient(135deg, ${totalChange >= 0 ? 'rgba(74,222,128,0.1)' : 'rgba(239,68,68,0.1)'}, rgba(22,22,40,0.5))`,
+        border: `2px solid ${totalChange >= 0 ? 'rgba(74,222,128,0.3)' : 'rgba(239,68,68,0.3)'}`,
+        marginBottom: 14,
+      }}>
+        <div className="mg-display" style={{ fontSize: 13, color: '#a0a0c0', marginBottom: 8 }}>
+          {DIFFICULTIES[difficulty].name} 난이도
+        </div>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 10 }}>
+          <div className="mg-mono" style={{ fontSize: 24, color: '#707090' }}>
+            {Math.round(ratingBefore)}
+          </div>
+          <div style={{ fontSize: 20, color: '#707090' }}>→</div>
+          <div className="mg-mono" style={{ fontSize: 52, fontWeight: 'bold',
+            color: totalChange >= 0 ? '#4ade80' : '#ef4444', lineHeight: 1 }}>
+            {Math.round(ratingAfter)}
+          </div>
+        </div>
+        <div className="mg-mono" style={{ fontSize: 16, color: totalChange >= 0 ? '#4ade80' : '#ef4444', marginTop: 6 }}>
+          {totalChange >= 0 ? '▲ +' : '▼ '}{totalChange.toFixed(1)}
+        </div>
+      </div>
+
+      <div className="mg-slide-up" style={{ animationDelay: '0.2s', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 14 }}>
+        <StatBlock label="정확도" value={`${accuracy}%`} color="#4ade80" mono />
+        <StatBlock label="맞은개수" value={`${correctCount}/10`} color="#5d7fff" mono />
+        <StatBlock label="평균시간" value={`${avgTime.toFixed(1)}s`} color="#ff4d94" mono />
+      </div>
+
+      <div className="mg-card mg-slide-up" style={{ animationDelay: '0.3s', marginBottom: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <div className="mg-arcade" style={{ fontSize: 11, color: '#707090', marginBottom: 4 }}>SCHOOL POSITION</div>
+            <div className="mg-display" style={{ fontSize: 20 }}>
+              {rank <= 10 ? (
+                <>전교 <span style={{ color: '#ffde59' }}>{rank}등</span></>
+              ) : (
+                <>등급 <span style={{ color: grade === 'A' ? '#4ade80' : grade === 'B' ? '#ffde59' : '#a0a0c0' }}>{grade}</span></>
+              )}
+            </div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: 24 }}>{newTier.emoji}</div>
+            <div className="mg-display" style={{ fontSize: 12, color: newTier.color }}>{newTier.name}</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mg-card mg-slide-up" style={{ animationDelay: '0.4s', marginBottom: 20 }}>
+        <div className="mg-display" style={{ fontSize: 15, color: '#ffde59', marginBottom: 12 }}>이번 게임 유형별 결과</div>
+        <div style={{ display: 'grid', gap: 8 }}>
+          {Object.entries(typeStats).map(([type, s]) => {
+            const acc = s.correct / s.total;
+            const accPct = Math.round(acc * 100);
+            const barColor = acc >= 0.8 ? '#4ade80' : acc >= 0.5 ? '#ffde59' : '#ef4444';
+            return (
+              <div key={type}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 3 }}>
+                  <span>{TYPE_LABELS[type]}</span>
+                  <span className="mg-mono" style={{ color: barColor }}>{s.correct}/{s.total}</span>
+                </div>
+                <div style={{ height: 5, background: 'rgba(255,255,255,0.05)', borderRadius: 3, overflow: 'hidden' }}>
+                  <div style={{ width: `${accPct}%`, height: '100%', background: barColor, transition: 'width 0.5s' }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mg-slide-up" style={{ animationDelay: '0.5s', display: 'grid', gap: 12 }}>
+        <button className="mg-btn" onClick={onPlayAgain}
+          style={{ background: 'linear-gradient(135deg, #ff4d94, #ff9500)', fontSize: 18, boxShadow: '0 8px 20px rgba(255,77,148,0.25)' }}>
+          🔥 한번 더!
+        </button>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <button className="mg-btn mg-btn-ghost" onClick={onWeakness}>취약 분석</button>
+          <button className="mg-btn mg-btn-ghost" onClick={onMenu}>메인 메뉴</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RANKING SCREEN
+// ═══════════════════════════════════════════════════════════
+
+function RankingScreen({ student, leaderboard, onBack }) {
+  const myIdx = leaderboard.findIndex((s) => s.id === student.id);
+  const myRank = myIdx + 1;
+  const total = leaderboard.length;
+  const top10 = leaderboard.slice(0, 10);
+
+  const gradeOf = (rank) => {
+    const p = rank / total;
+    if (p <= 0.30) return 'A';
+    if (p <= 0.70) return 'B';
+    return 'C';
+  };
+  const myGrade = gradeOf(myRank);
+
+  // 등급별 인원 수
+  const aCount = leaderboard.filter((_, i) => gradeOf(i + 1) === 'A').length;
+  const bCount = leaderboard.filter((_, i) => gradeOf(i + 1) === 'B').length;
+  const cCount = leaderboard.filter((_, i) => gradeOf(i + 1) === 'C').length;
+
+  return (
+    <div style={{ paddingTop: 20 }}>
+      <button className="mg-btn mg-btn-ghost mg-slide-up" onClick={onBack} style={{ padding: '8px 16px', fontSize: 14, marginBottom: 16 }}>
+        ← 메인으로
+      </button>
+
+      <div className="mg-slide-up" style={{ textAlign: 'center', marginBottom: 20, animationDelay: '0.1s' }}>
+        <div className="mg-arcade" style={{ color: '#ffde59', fontSize: 12, marginBottom: 4 }}>LEADERBOARD</div>
+        <h2 className="mg-display" style={{ fontSize: 28, margin: 0 }}>전교 랭킹 TOP 10</h2>
+        <div style={{ color: '#707090', fontSize: 13, marginTop: 4 }}>전교생 {total}명 중</div>
+      </div>
+
+      {/* Grade distribution */}
+      <div className="mg-slide-up" style={{ animationDelay: '0.15s', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 16 }}>
+        <GradeBox grade="A" count={aCount} color="#4ade80" />
+        <GradeBox grade="B" count={bCount} color="#ffde59" />
+        <GradeBox grade="C" count={cCount} color="#a0a0c0" />
+      </div>
+
+      <div className="mg-card mg-slide-up" style={{ animationDelay: '0.2s', marginBottom: 16, padding: 16 }}>
+        {top10.length === 0 ? (
+          <div style={{ textAlign: 'center', color: '#a0a0c0', padding: 20 }}>
+            아직 플레이한 학생이 없어요. 첫 번째가 되어보세요!
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gap: 6 }}>
+            {top10.map((s, i) => {
+              const rank = i + 1;
+              const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : null;
+              const isMe = s.id === student.id;
+              const tier = getTier(s.rating);
+              return (
+                <div key={s.id} style={{
+                  display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
+                  background: isMe ? 'rgba(255,222,89,0.1)' : rank <= 3 ? 'rgba(255,77,148,0.05)' : 'rgba(0,0,0,0.15)',
+                  border: `1px solid ${isMe ? '#ffde59' : 'transparent'}`, borderRadius: 12,
+                }}>
+                  <div className="mg-mono" style={{
+                    width: 34, textAlign: 'center', fontSize: rank <= 3 ? 22 : 16, fontWeight: 'bold',
+                    color: rank === 1 ? '#ffde59' : rank === 2 ? '#d1d1d1' : rank === 3 ? '#ff9500' : '#a0a0c0',
+                  }}>
+                    {medal || rank}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div className="mg-display" style={{ fontSize: 16 }}>
+                      <span style={{ color: '#707090', fontSize: 12, marginRight: 6 }}>{s.student_number}</span>
+                      {s.name}
+                      {isMe && <span style={{ color: '#ffde59', fontSize: 12, marginLeft: 6 }}>(나)</span>}
+                    </div>
+                    <div style={{ fontSize: 11, color: tier.color, marginTop: 2 }}>
+                      {tier.emoji} {tier.name}
+                    </div>
+                  </div>
+                  <div className="mg-mono" style={{ fontSize: 18, fontWeight: 'bold', color: '#fff' }}>
+                    {Math.round(s.rating)}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {myRank > 10 && myRank > 0 && (
+        <div className="mg-card mg-slide-up" style={{
+          animationDelay: '0.3s',
+          background: 'linear-gradient(135deg, rgba(255,222,89,0.1), transparent)',
+          border: '2px solid #ffde59', padding: 20,
+        }}>
+          <div className="mg-arcade" style={{ fontSize: 11, color: '#ffde59', marginBottom: 8 }}>YOUR POSITION</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <div className="mg-display" style={{ fontSize: 20 }}>
+                <span style={{ color: '#707090', fontSize: 14, marginRight: 6 }}>{student.student_number}</span>
+                {student.name}
+              </div>
+              <div style={{ color: '#707090', fontSize: 13, marginTop: 4 }}>
+                등급 <b style={{
+                  color: myGrade === 'A' ? '#4ade80' : myGrade === 'B' ? '#ffde59' : '#a0a0c0',
+                  fontSize: 16,
+                }}>{myGrade}</b>
+              </div>
+            </div>
+            <div className="mg-mono" style={{ fontSize: 24, fontWeight: 'bold', color: '#ffde59' }}>
+              {Math.round(student.rating)}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div style={{ fontSize: 11, color: '#505070', textAlign: 'center', marginTop: 20, lineHeight: 1.7 }}>
+        A등급: 상위 30% · B등급: 30~70% · C등급: 하위 30%<br />
+        11등 이하는 등수가 공개되지 않고 등급만 표시됩니다.
+      </div>
+    </div>
+  );
+}
+
+function GradeBox({ grade, count, color }) {
+  return (
+    <div style={{
+      background: `${color}15`, border: `1px solid ${color}40`,
+      borderRadius: 12, padding: '12px 6px', textAlign: 'center',
+    }}>
+      <div className="mg-display" style={{ fontSize: 22, color, fontWeight: 'bold' }}>{grade}</div>
+      <div className="mg-mono" style={{ fontSize: 13, color: '#a0a0c0', marginTop: 2 }}>{count}명</div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════
+//  WEAKNESS SCREEN
+// ═══════════════════════════════════════════════════════════
+
+function WeaknessScreen({ typeStats, onBack }) {
+  const allTypes = Object.keys(TYPE_LABELS);
+  const hasData = allTypes.some((t) => typeStats[t] && typeStats[t].attempts > 0);
+
+  return (
+    <div style={{ paddingTop: 20 }}>
+      <button className="mg-btn mg-btn-ghost mg-slide-up" onClick={onBack} style={{ padding: '8px 16px', fontSize: 14, marginBottom: 16 }}>
+        ← 메인으로
+      </button>
+      <div className="mg-slide-up" style={{ textAlign: 'center', marginBottom: 24, animationDelay: '0.1s' }}>
+        <div className="mg-arcade" style={{ color: '#4ade80', fontSize: 12, marginBottom: 4 }}>WEAKNESS ANALYSIS</div>
+        <h2 className="mg-display" style={{ fontSize: 28, margin: 0 }}>취약 유형 분석</h2>
+        <div style={{ color: '#707090', fontSize: 12, marginTop: 6 }}>8가지 유형으로 세분화해서 분석해요</div>
+      </div>
+
+      {!hasData ? (
+        <div className="mg-card mg-slide-up" style={{ animationDelay: '0.2s', textAlign: 'center', padding: 40 }}>
+          <div style={{ fontSize: 48, marginBottom: 12 }}>📊</div>
+          <div className="mg-display" style={{ fontSize: 18, marginBottom: 8 }}>아직 데이터가 없어요</div>
+          <div style={{ color: '#707090', fontSize: 14 }}>게임을 몇 판 플레이하면 유형별 분석이 나타납니다</div>
+        </div>
+      ) : (
+        <>
+          <div className="mg-card mg-slide-up" style={{ animationDelay: '0.2s', marginBottom: 16 }}>
+            <div className="mg-display" style={{ fontSize: 15, color: '#ffde59', marginBottom: 16 }}>
+              누적 성적 (전체 게임 기준)
+            </div>
+            <div style={{ display: 'grid', gap: 12 }}>
+              {allTypes.map((t) => {
+                const stats = typeStats[t];
+                if (!stats) {
+                  return (
+                    <div key={t} style={{ opacity: 0.4 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+                        <span className="mg-display">{TYPE_LABELS[t]}</span>
+                        <span style={{ color: '#505070', fontSize: 11 }}>데이터 없음</span>
+                      </div>
+                      <div style={{ height: 8, background: 'rgba(255,255,255,0.05)', borderRadius: 4 }} />
+                    </div>
+                  );
+                }
+                const acc = stats.correct / stats.attempts;
+                const pct = Math.round(acc * 100);
+                const color = acc >= 0.8 ? '#4ade80' : acc >= 0.6 ? '#ffde59' : '#ef4444';
+                const label = stats.attempts < 5 ? '연습중' : acc >= 0.8 ? '우수' : acc >= 0.6 ? '보통' : '취약';
+                return (
+                  <div key={t}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, marginBottom: 4 }}>
+                      <span className="mg-display" style={{ fontSize: 14 }}>{TYPE_LABELS[t]}</span>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <span className="mg-mono" style={{ color: '#707090', fontSize: 11 }}>{stats.correct}/{stats.attempts}</span>
+                        <span style={{ background: `${color}20`, color, padding: '2px 8px',
+                          borderRadius: 20, fontSize: 11, fontWeight: 'bold' }}>
+                          {label} {pct}%
+                        </span>
+                      </div>
+                    </div>
+                    <div style={{ height: 8, background: 'rgba(255,255,255,0.05)', borderRadius: 4, overflow: 'hidden' }}>
+                      <div style={{ width: `${pct}%`, height: '100%', background: color, transition: 'width 0.8s' }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ fontSize: 11, color: '#505070', marginTop: 14, lineHeight: 1.5, textAlign: 'center' }}>
+              ※ 5회 이상 시도 + 정답률 70% 미만 = 취약 유형으로 집계
+            </div>
+          </div>
+
+          <div className="mg-card mg-slide-up" style={{ animationDelay: '0.3s', borderColor: 'rgba(255,222,89,0.3)' }}>
+            <div className="mg-display" style={{ fontSize: 15, color: '#ffde59', marginBottom: 10 }}>💡 학습 제안</div>
+            <Recommendation typeStats={typeStats} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Recommendation({ typeStats }) {
+  const weak = getWeakTypes(typeStats);
+  if (weak.length === 0) {
+    return (
+      <div style={{ fontSize: 13, color: '#a0a0c0', lineHeight: 1.7 }}>
+        아직 뚜렷하게 취약한 유형이 없어요! 👍<br />
+        고급 난이도로 도전해보며 실력을 더 키워봐요.
+      </div>
+    );
+  }
+
+  const tips = {
+    plus_pos:  '양수끼리의 덧셈은 암산 속도가 관건이에요. 10의 보수(예: 7+3=10, 8+2=10)를 활용하면 빨라져요.',
+    plus_neg:  '음수가 섞인 덧셈은 부호가 핵심! 같은 부호면 절댓값을 더하고 부호 유지, 다른 부호면 큰 절댓값에서 작은 절댓값을 빼고 부호는 큰 쪽을 따라갑니다.',
+    minus_pos: '양수끼리의 뺄셈은 결과가 음수가 될 수 있어요. 3−5=−2 처럼 작은 수에서 큰 수를 빼면 음수가 된다는 걸 기억!',
+    minus_neg: '음수가 포함된 뺄셈은 "a−b = a+(−b)"로 바꿔서 덧셈 규칙을 적용하면 쉬워요. 예: 3−(−5) = 3+5 = 8',
+    mult_pos:  '양수끼리의 곱셈은 구구단이 전부예요! 구구단을 완벽히 외우면 암산 속도가 훨씬 빨라져요.',
+    mult_neg:  '음수가 포함된 곱셈의 핵심: 음수×음수=양수, 음수×양수=음수, 부호가 몇 개 있는지 세는 연습!',
+    div_pos:   '양수 나눗셈은 "몫×나누는수=나뉘는수"로 검산하는 습관을 들이면 실수가 줄어요.',
+    div_neg:   '음수 나눗셈도 부호 규칙은 곱셈과 동일. 먼저 부호를 결정하고, 그다음 절댓값끼리 나누세요.',
+  };
+
+  return (
+    <div>
+      <div style={{ fontSize: 13, color: '#a0a0c0', marginBottom: 12, lineHeight: 1.7 }}>
+        다음 유형이 <b style={{ color: '#ff4d94' }}>취약</b>하게 나타나고 있어요. 다음 게임에서 이 유형이 더 많이 출제됩니다.
+      </div>
+      <div style={{ display: 'grid', gap: 10 }}>
+        {weak.slice(0, 3).map((w) => (
+          <div key={w.code} style={{ background: 'rgba(0,0,0,0.25)', borderRadius: 12,
+            padding: '12px 14px', borderLeft: '3px solid #ff4d94' }}>
+            <div className="mg-display" style={{ color: '#ff4d94', fontSize: 14, marginBottom: 4 }}>
+              {TYPE_LABELS[w.code]} <span style={{ color: '#707090', fontSize: 11, fontFamily: 'JetBrains Mono' }}>
+                ({Math.round(w.acc * 100)}%)
+              </span>
+            </div>
+            <div style={{ fontSize: 12, color: '#c0c0d0', lineHeight: 1.6 }}>
+              {tips[w.code]}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════════
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<MathGame />);
+</script>
+</body>
+</html>
